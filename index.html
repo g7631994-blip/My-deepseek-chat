@@ -2,510 +2,363 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>DeepSeek Chat Pro</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>DeepSeek Pro v3.0</title>
     <link rel="manifest" href="data:application/json,{}">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#1a1a2e">
     <style>
-        * {
-            box-sizing: border-box;
+        :root {
+            --bg: #f5f5f5; --surface: #ffffff; --primary: #1a1a2e; --secondary: #16213e;
+            --accent: #e94560; --text: #222; --text-secondary: #666; --border: #ccc;
+            --user-bg: #16213e; --assistant-bg: #ffffff; --assistant-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            --touch-target: 48px;
         }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            margin: 0;
-            padding: 0;
-            background: #f5f5f5;
-            display: flex;
-            flex-direction: column;
-            height: 100vh;
-            height: -webkit-fill-available;
+            background: var(--bg); display: flex; flex-direction: column; height: 100vh;
+            overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
         }
+        /* Cabecera */
         .header {
-            background: #1a1a2e;
-            color: white;
-            padding: 12px 16px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
-            flex-wrap: wrap;
+            background: var(--primary); color: white; padding: 10px 12px;
+            display: flex; align-items: center; gap: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            flex-wrap: wrap; z-index: 10;
         }
-        .header h1 {
-            font-size: 1.2rem;
-            margin: 0;
-            flex: 1;
+        .header h1 { font-size: 1rem; margin: 0; flex: 1; white-space: nowrap; }
+        .header button {
+            background: var(--accent); color: white; border: none;
+            padding: 10px 12px; border-radius: 8px; font-size: 0.85rem;
+            cursor: pointer; min-height: var(--touch-target); display: flex; align-items: center; gap: 4px;
         }
-        .btn-nueva, .btn-historial, .btn-exportar {
-            background: #e94560;
-            color: white;
-            border: none;
-            padding: 8px 12px;
-            border-radius: 6px;
-            font-size: 0.8rem;
-            cursor: pointer;
+        /* Barra de herramientas (selector modelo + botones) */
+        .toolbar {
+            display: flex; align-items: center; gap: 6px; padding: 8px 12px;
+            background: var(--secondary); border-bottom: 1px solid #0f3460; flex-wrap: wrap;
+            z-index: 5;
         }
-        .selector-modelo {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            background: #16213e;
-            padding: 8px 16px;
-            border-top: 1px solid #0f3460;
+        .toolbar label { color: white; font-size: 0.8rem; }
+        .toolbar select {
+            padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+            font-size: 0.85rem; background: white; min-height: 40px; flex: 1; max-width: 180px;
         }
-        .selector-modelo select {
-            flex: 1;
-            padding: 8px;
-            border-radius: 6px;
-            border: 1px solid #ccc;
-            font-size: 0.9rem;
-            background: white;
+        .toolbar button {
+            padding: 10px; border-radius: 8px; border: none; background: var(--accent);
+            color: white; font-size: 0.9rem; cursor: pointer; min-width: var(--touch-target);
+            min-height: var(--touch-target); display: flex; align-items: center; justify-content: center;
         }
+        .toolbar button#btnBuscar { background: #555; }
+        .toolbar button#btnBuscar.activo { background: #e94560; }
+        /* Contenedor del chat */
         .chat-container {
-            flex: 1;
-            overflow-y: auto;
-            padding: 16px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
+            flex: 1; overflow-y: auto; padding: 12px; display: flex;
+            flex-direction: column; gap: 10px; -webkit-overflow-scrolling: touch;
         }
         .mensaje {
-            display: flex;
-            flex-direction: column;
-            max-width: 85%;
+            display: flex; flex-direction: column; max-width: 88%;
         }
-        .mensaje.usuario {
-            align-self: flex-end;
-        }
-        .mensaje.assistant {
-            align-self: flex-start;
-        }
+        .mensaje.usuario { align-self: flex-end; }
+        .mensaje.assistant { align-self: flex-start; }
         .burbuja {
-            padding: 12px 16px;
-            border-radius: 18px;
-            font-size: 0.95rem;
-            line-height: 1.4;
-            word-wrap: break-word;
+            padding: 10px 14px; border-radius: 18px; font-size: 0.95rem;
+            line-height: 1.4; word-wrap: break-word; white-space: pre-wrap;
         }
         .usuario .burbuja {
-            background: #16213e;
-            color: white;
+            background: var(--user-bg); color: white;
             border-bottom-right-radius: 4px;
         }
         .assistant .burbuja {
-            background: white;
-            color: #222;
-            border-bottom-left-radius: 4px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            background: var(--assistant-bg); color: var(--text);
+            border-bottom-left-radius: 4px; box-shadow: var(--assistant-shadow);
         }
+        /* Área de entrada (abajo) */
         .input-area {
-            background: white;
-            padding: 12px;
-            display: flex;
-            gap: 8px;
-            align-items: flex-end;
-            box-shadow: 0 -2px 6px rgba(0,0,0,0.1);
-            position: sticky;
-            bottom: 0;
+            background: var(--surface); padding: 10px 12px; display: flex; gap: 8px;
+            align-items: flex-end; box-shadow: 0 -2px 6px rgba(0,0,0,0.1);
+            position: sticky; bottom: 0; z-index: 10;
         }
         .input-area textarea {
-            flex: 1;
-            border: 1px solid #ccc;
-            border-radius: 20px;
-            padding: 10px 16px;
-            font-size: 0.95rem;
-            resize: none;
-            max-height: 120px;
-            outline: none;
-            font-family: inherit;
+            flex: 1; border: 1px solid var(--border); border-radius: 20px;
+            padding: 10px 16px; font-size: 0.95rem; resize: none; max-height: 100px;
+            outline: none; font-family: inherit; line-height: 1.3;
+            -webkit-appearance: none;
         }
         .input-area button {
-            background: #0f3460;
-            color: white;
-            border: none;
-            width: 44px;
-            height: 44px;
-            border-radius: 50%;
-            font-size: 1.3rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: background 0.2s;
+            background: var(--secondary); color: white; border: none;
+            width: 48px; height: 48px; border-radius: 50%; font-size: 1.2rem;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
         }
-        .input-area button:active {
-            background: #e94560;
-        }
-        .aviso {
-            text-align: center;
-            color: #666;
-            font-size: 0.8rem;
-            margin: 8px 0;
-        }
-        .cargando {
-            display: inline-block;
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            background: #999;
-            animation: pulso 1.2s infinite;
-        }
-        @keyframes pulso {
-            0%, 100% { opacity: 0.3; }
-            50% { opacity: 1; }
-        }
+        /* Modal de historial */
         .modal {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0,0,0,0.5);
-            justify-content: center;
-            align-items: center;
-            z-index: 1000;
-        }
-        .modal-contenido {
-            background: white;
-            border-radius: 12px;
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 1000;
             padding: 20px;
-            width: 90%;
-            max-width: 500px;
-            max-height: 80vh;
-            overflow-y: auto;
         }
-        .modal-contenido h2 {
-            margin-top: 0;
-            color: #1a1a2e;
+        .modal-content {
+            background: white; border-radius: 16px; padding: 20px; width: 100%;
+            max-width: 400px; max-height: 70vh; overflow-y: auto; box-shadow: 0 8px 24px rgba(0,0,0,0.3);
         }
-        .modal-contenido ul {
-            list-style: none;
-            padding: 0;
+        .modal-content h2 { margin-bottom: 12px; font-size: 1.2rem; }
+        .modal-content ul { list-style: none; padding: 0; }
+        .modal-content li {
+            padding: 12px 0; border-bottom: 1px solid #eee; cursor: pointer;
+            display: flex; justify-content: space-between; align-items: center;
         }
-        .modal-contenido li {
-            padding: 12px 0;
-            border-bottom: 1px solid #eee;
-            cursor: pointer;
+        .modal-content li button {
+            background: none; border: none; font-size: 1.2rem; cursor: pointer;
+            min-width: var(--touch-target); min-height: var(--touch-target);
         }
-        .modal-contenido li:hover {
-            background: #f5f5f5;
+        .sources-box {
+            font-size: 0.8rem; color: var(--text-secondary); margin-top: 6px;
+            background: #f0f0f0; padding: 6px 8px; border-radius: 8px;
         }
-        .modal-contenido button {
-            margin-top: 16px;
-            padding: 10px 20px;
-            background: #e94560;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-        }
-        .modal-contenido .btn-cerrar {
-            background: #666;
-        }
-        .modal-contenido .btn-eliminar {
-            background: #d9534f;
-            font-size: 0.9rem;
-            padding: 6px 12px;
-        }
-        .acciones-mensaje {
-            display: flex;
-            gap: 8px;
-            margin-top: 4px;
-        }
-        .acciones-mensaje button {
-            background: none;
-            border: none;
-            color: #888;
-            font-size: 0.8rem;
-            cursor: pointer;
-            padding: 2px 6px;
-        }
-        .acciones-mensaje button:hover {
-            color: #333;
-        }
+        .sources-box a { color: var(--accent); text-decoration: none; word-break: break-all; }
     </style>
 </head>
 <body>
     <div class="header">
-        <h1>馃 DeepSeek Pro</h1>
-        <button class="btn-nueva" onclick="nuevaConversacion()">+ Nueva</button>
-        <button class="btn-historial" onclick="mostrarHistorial()">馃搵 Historial</button>
-        <button class="btn-exportar" onclick="exportarHistorial()">猬囷笍 Exportar</button>
+        <h1>🧠 DeepSeek Pro</h1>
+        <button onclick="nuevaConversacion()">+ Nueva</button>
+        <button onclick="mostrarHistorial()">📋 Historial</button>
     </div>
 
-    <div class="selector-modelo">
-        <label for="modelo-select" style="color: white; font-size: 0.9rem;">Modelo:</label>
-        <select id="modelo-select">
-            <optgroup label="--- DeepSeek V3 ---">
-                <option value="deepseek/deepseek-chat-v3-0324">DeepSeek V3 0324 (Marzo 2025)</option>
-                <option value="deepseek/deepseek-v3.2" selected>DeepSeek V3.2 (Diciembre 2025)</option>
-                <option value="deepseek/deepseek-v3.2-speciale">DeepSeek V3.2 Speciale (Alto Razonamiento)</option>
-                <option value="deepseek/deepseek-v3.2-exp">DeepSeek V3.2 Exp (Experimental)</option>
-                <option value="deepseek/deepseek-v3.1-terminus">DeepSeek V3.1 Terminus (Estable)</option>
-                <option value="deepseek/deepseek-chat-v3.1">DeepSeek V3.1 (H铆brido)</option>
+    <div class="toolbar">
+        <label for="modelo" style="display:none;">Modelo:</label>
+        <select id="modelo">
+            <optgroup label="OpenAI">
+                <option value="openai/gpt-5.5-pro">GPT-5.5 Pro</option>
+                <option value="openai/gpt-5.5">GPT-5.5</option>
+                <option value="openai/gpt-5.4">GPT-5.4</option>
+                <option value="openai/gpt-5.3-codex">GPT-5.3 Codex</option>
+                <option value="openai/gpt-4.1">GPT-4.1</option>
+                <option value="openai/gpt-4.1-mini">GPT-4.1 Mini</option>
+                <option value="openai/gpt-4o">GPT-4o</option>
+                <option value="openai/gpt-4o-mini">GPT-4o Mini</option>
             </optgroup>
-            <optgroup label="--- DeepSeek R1 ---">
-                <option value="deepseek/deepseek-r1-0528">DeepSeek R1 0528 (Mayo 2025)</option>
-                <option value="deepseek/deepseek-reasoner">DeepSeek Reasoner (R1 Original)</option>
+            <optgroup label="Anthropic Claude">
+                <option value="anthropic/claude-opus-4-7">Claude Opus 4.7</option>
+                <option value="anthropic/claude-sonnet-4-6">Claude Sonnet 4.6</option>
+                <option value="anthropic/claude-haiku-4-5">Claude Haiku 4.5</option>
             </optgroup>
-            <optgroup label="--- DeepSeek Chimera ---">
-                <option value="tngtech/deepseek-r1t2-chimera">DeepSeek R1T2 Chimera</option>
-                <option value="tngtech/tng-r1t-chimera">TNG R1T Chimera</option>
+            <optgroup label="Google Gemini">
+                <option value="google/gemini-3.1-pro-preview">Gemini 3.1 Pro</option>
+                <option value="google/gemini-3.1-flash-image-preview">Gemini 3.1 Flash</option>
+                <option value="google/gemini-2.5-pro">Gemini 2.5 Pro</option>
+                <option value="google/gemini-2.5-flash">Gemini 2.5 Flash</option>
+            </optgroup>
+            <optgroup label="DeepSeek">
+                <option value="deepseek/deepseek-v4-pro">DeepSeek V4 Pro</option>
+                <option value="deepseek/deepseek-v4-flash">DeepSeek V4 Flash</option>
+                <option value="deepseek/deepseek-v3.2-speciale">DeepSeek V3.2 Speciale</option>
+                <option value="deepseek/deepseek-v3.2" selected>DeepSeek V3.2</option>
+                <option value="deepseek/deepseek-v3.2-exp">DeepSeek V3.2 Exp</option>
+                <option value="deepseek/deepseek-v3.1-terminus">DeepSeek V3.1 Terminus</option>
+                <option value="deepseek/deepseek-chat-v3.1">DeepSeek V3.1</option>
+                <option value="deepseek/deepseek-r1-0528">DeepSeek R1 0528</option>
+                <option value="deepseek/deepseek-chat-v3-0324">DeepSeek V3 0324</option>
+                <option value="deepseek/deepseek-reasoner">DeepSeek Reasoner</option>
+                <option value="deepseek/deepseek-chat">DeepSeek Chat</option>
+            </optgroup>
+            <optgroup label="Mistral">
+                <option value="mistralai/mistral-large-2512">Mistral Large</option>
+                <option value="mistralai/mistral-small-2603">Mistral Small</option>
+                <option value="mistralai/codestral-2508">Codestral</option>
+            </optgroup>
+            <optgroup label="xAI Grok">
+                <option value="x-ai/grok-4.20">Grok 4.20</option>
+                <option value="x-ai/grok-4.1-fast">Grok 4.1 Fast</option>
+            </optgroup>
+            <optgroup label="Meta Llama">
+                <option value="meta-llama/llama-4-maverick">Llama 4 Maverick</option>
+                <option value="meta-llama/llama-3.3-70b-instruct">Llama 3.3 70B</option>
             </optgroup>
         </select>
+        <button id="btnBuscar" onclick="toggleBusqueda()">🔍</button>
+        <input type="file" id="fileInput" accept=".txt,.js,.py,.html,.css,.md,.json,.csv,image/*" onchange="subirArchivo()" style="display:none;">
+        <button onclick="document.getElementById('fileInput').click()">📁</button>
     </div>
 
     <div class="chat-container" id="chat"></div>
 
     <div class="input-area">
         <textarea id="userInput" rows="1" placeholder="Escribe tu pregunta..."></textarea>
-        <button onclick="enviarMensaje()">鉃�</button>
+        <button onclick="enviarMensaje()">➤</button>
     </div>
 
-    <!-- Modal para historial de conversaciones guardadas -->
-    <div class="modal" id="modal-historial">
-        <div class="modal-contenido">
-            <h2>馃摎 Conversaciones Guardadas</h2>
-            <ul id="lista-conversaciones"></ul>
-            <button onclick="cerrarModal()">Cerrar</button>
+    <div class="modal" id="modalHistorial">
+        <div class="modal-content">
+            <h2>📚 Conversaciones Guardadas</h2>
+            <ul id="listaConversaciones"></ul>
+            <button onclick="cerrarModal()" style="margin-top:12px; padding:10px 20px; background:#888; color:white; border:none; border-radius:8px;">Cerrar</button>
         </div>
     </div>
 
-    <!-- Librer铆a para IndexedDB (Promise wrapper) -->
-    <!-- <script src="https://cdn.jsdelivr.net/npm/idb@8/build/umd.js"></script> -->
-    <script src="https://js.puter.com/v2/"></script>
-    
+    <script src="puter.js"></script>
     <script>
-        // ============== CONFIGURACI脫N DE INDEXEDDB ==============
-        // Usaremos una versi贸n simplificada y nativa de IndexedDB (sin idb para simplificar)
-        const DB_NAME = 'deepseek-chat-db';
-        const DB_VERSION = 1;
-        const STORE_NAME = 'conversaciones';
-        let db;
-
-        function abrirBaseDeDatos() {
-            return new Promise((resolve, reject) => {
-                const request = indexedDB.open(DB_NAME, DB_VERSION);
-                request.onerror = (event) => reject(event.target.error);
-                request.onsuccess = (event) => {
-                    db = event.target.result;
-                    resolve(db);
-                };
-                request.onupgradeneeded = (event) => {
-                    const db = event.target.result;
-                    if (!db.objectStoreNames.contains(STORE_NAME)) {
-                        const store = db.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
-                        store.createIndex('fecha', 'fecha', { unique: false });
-                    }
-                };
-            });
-        }
-
-        async function guardarConversacion(mensajes, modelo) {
-            if (!db) await abrirBaseDeDatos();
-            const tx = db.transaction(STORE_NAME, 'readwrite');
-            const store = tx.objectStore(STORE_NAME);
-            const conversacion = {
-                fecha: new Date().toISOString(),
-                modelo: modelo,
-                mensajes: JSON.parse(JSON.stringify(mensajes))
-            };
-            await store.add(conversacion);
-            await tx.complete;
-        }
-
-        async function obtenerTodasLasConversaciones() {
-            if (!db) await abrirBaseDeDatos();
-            const tx = db.transaction(STORE_NAME, 'readonly');
-            const store = tx.objectStore(STORE_NAME);
-            const request = store.getAll();
-            await tx.complete;
-            return request.result;
-        }
-
-        async function eliminarConversacion(id) {
-            if (!db) await abrirBaseDeDatos();
-            const tx = db.transaction(STORE_NAME, 'readwrite');
-            const store = tx.objectStore(STORE_NAME);
-            await store.delete(id);
-            await tx.complete;
-        }
-
-        // ============== ESTADO DE LA APLICACI脫N ==============
-        let historial = [];          // Array de { role, content }
+        let historial = [];
         let autenticado = false;
+        let busquedaActivada = false;
+        let modoActual = document.getElementById('modelo').value;
         const chatDiv = document.getElementById('chat');
         const textarea = document.getElementById('userInput');
-        const modeloSelect = document.getElementById('modelo-select');
 
-        // Autenticaci贸n an贸nima al cargar la p谩gina
         (async function() {
             try {
                 await puter.auth.signIn();
                 autenticado = true;
-                agregarMensaje('assistant', '隆Hola! Soy DeepSeek. Elige el modelo en el selector superior y hazme tu pregunta.');
-            } catch (error) {
-                agregarMensaje('assistant', 'Error de autenticaci贸n: ' + error.message);
-            }
-            // Inicializar base de datos
-            try {
-                await abrirBaseDeDatos();
-                console.log('IndexedDB lista');
-            } catch (error) {
-                console.warn('No se pudo abrir IndexedDB:', error);
+                agregarMensaje('assistant', '¡Hola! Soy DeepSeek Pro. Elige un modelo y empieza a chatear.');
+            } catch (e) {
+                agregarMensaje('assistant', 'Error de autenticación: ' + e.message);
             }
         })();
 
-        // Agregar un mensaje al chat visual
-        function agregarMensaje(rol, contenido) {
+        function agregarMensaje(rol, contenido, fuentes = null) {
             const div = document.createElement('div');
             div.className = `mensaje ${rol}`;
-            div.innerHTML = `<div class="burbuja">${contenido}</div>`;
+            let html = `<div class="burbuja">${contenido}</div>`;
+            if (fuentes) {
+                html += `<div class="sources-box">📎 Fuentes: ${fuentes}</div>`;
+            }
+            div.innerHTML = html;
             chatDiv.appendChild(div);
             chatDiv.scrollTop = chatDiv.scrollHeight;
         }
 
-        // Mostrar indicador de escritura
-        function agregarCargando() {
-            const div = document.createElement('div');
-            div.className = 'mensaje assistant';
-            div.id = 'cargando-indicador';
-            div.innerHTML = '<div class="burbuja"><span class="cargando"></span> Pensando...</div>';
-            chatDiv.appendChild(div);
-            chatDiv.scrollTop = chatDiv.scrollHeight;
+        function toggleBusqueda() {
+            busquedaActivada = !busquedaActivada;
+            const btn = document.getElementById('btnBuscar');
+            btn.classList.toggle('activo', busquedaActivada);
         }
 
-        function quitarCargando() {
-            const indicador = document.getElementById('cargando-indicador');
-            if (indicador) indicador.remove();
+        async function subirArchivo() {
+            const file = document.getElementById('fileInput').files[0];
+            if (!file) return;
+            const lector = new FileReader();
+            lector.onload = function(e) {
+                const texto = e.target.result;
+                textarea.value = `Analiza el siguiente archivo:\n\n${texto.substring(0, 5000)}`;
+                agregarMensaje('user', `📁 Archivo subido: ${file.name}`);
+            };
+            lector.readAsText(file);
         }
 
-        // Enviar mensaje del usuario
         async function enviarMensaje() {
             const texto = textarea.value.trim();
             if (!texto || !autenticado) return;
-
-            // Agregar pregunta al historial y al chat
+            
             historial.push({ role: 'user', content: texto });
             agregarMensaje('user', texto);
             textarea.value = '';
             textarea.style.height = 'auto';
-
+            
             agregarCargando();
-
-            const modeloSeleccionado = modeloSelect.value;
+            const modelo = document.getElementById('modelo').value;
 
             try {
-                // Llamar a la IA con todo el historial
                 const respuesta = await puter.ai.chat(historial, {
-                    model: modeloSeleccionado
+                    model: modelo,
+                    search: busquedaActivada
                 });
 
-                // Extraer el texto de respuesta
-                let contenidoRespuesta = '';
+                let contenido = '';
+                let fuentesHtml = null;
                 if (respuesta.message && respuesta.message.content) {
-                    contenidoRespuesta = respuesta.message.content;
-                } else if (typeof respuesta === 'string') {
-                    contenidoRespuesta = respuesta;
-                } else {
-                    contenidoRespuesta = JSON.stringify(respuesta);
+                    contenido = respuesta.message.content;
+                    if (respuesta.sources) {
+                        fuentesHtml = respuesta.sources.map(s => 
+                            `<a href="${s.url}" target="_blank">${s.title || s.url}</a>`
+                        ).join(' | ');
+                    }
                 }
-
-                // Agregar respuesta al historial y al chat
-                historial.push({ role: 'assistant', content: contenidoRespuesta });
+                historial.push({ role: 'assistant', content: contenido });
                 quitarCargando();
-                agregarMensaje('assistant', contenidoRespuesta);
-
-                // Guardar conversaci贸n autom谩ticamente en IndexedDB
-                if (historial.length === 2) { // Guardar al primer intercambio completo
-                    guardarConversacion(historial, modeloSeleccionado).catch(console.warn);
-                }
-
-            } catch (error) {
+                agregarMensaje('assistant', contenido, fuentesHtml);
+                guardarConversacionLocal();
+            } catch (e) {
                 quitarCargando();
-                agregarMensaje('assistant', 'Error: ' + error.message);
+                agregarMensaje('assistant', 'Error: ' + e.message);
             }
         }
 
-        // Nueva conversaci贸n (borrar historial)
+        function agregarCargando() {
+            const div = document.createElement('div');
+            div.className = 'mensaje assistant';
+            div.id = 'cargando';
+            div.innerHTML = '<div class="burbuja">Pensando...</div>';
+            chatDiv.appendChild(div);
+        }
+        function quitarCargando() {
+            const el = document.getElementById('cargando');
+            if (el) el.remove();
+        }
+
         function nuevaConversacion() {
-            if (historial.length > 0) {
-                // Guardar conversaci贸n actual antes de limpiar
-                guardarConversacion(historial, modeloSelect.value).catch(console.warn);
-            }
+            if (historial.length) guardarConversacionLocal();
             historial = [];
             chatDiv.innerHTML = '';
-            agregarMensaje('assistant', 'Conversaci贸n reiniciada. 驴En qu茅 puedo ayudarte?');
+            agregarMensaje('assistant', 'Conversación reiniciada.');
         }
 
-        // Mostrar historial guardado
-        async function mostrarHistorial() {
-            const modal = document.getElementById('modal-historial');
-            const lista = document.getElementById('lista-conversaciones');
+        function guardarConversacionLocal() {
+            const conversaciones = JSON.parse(localStorage.getItem('deepseek_historial') || '[]');
+            conversaciones.push({
+                id: Date.now(),
+                fecha: new Date().toISOString(),
+                modelo: modoActual,
+                mensajes: [...historial]
+            });
+            localStorage.setItem('deepseek_historial', JSON.stringify(conversaciones.slice(-20)));
+        }
+
+        function mostrarHistorial() {
+            const modal = document.getElementById('modalHistorial');
+            const lista = document.getElementById('listaConversaciones');
             lista.innerHTML = '';
-            try {
-                const conversaciones = await obtenerTodasLasConversaciones();
-                conversaciones.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
-                conversaciones.forEach(conv => {
-                    const li = document.createElement('li');
-                    const fecha = new Date(conv.fecha).toLocaleString();
-                    const primerMensaje = conv.mensajes[0]?.content?.substring(0, 50) || 'Sin mensajes';
-                    li.innerHTML = `
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <div onclick="cargarConversacionGuardada(${conv.id})" style="flex: 1; cursor: pointer;">
-                                <strong>${fecha}</strong> - ${conv.modelo.split('/').pop()}<br>
-                                <small>${primerMensaje}...</small>
-                            </div>
-                            <button class="btn-eliminar" onclick="eliminarHistorial(${conv.id})">Eliminar</button>
-                        </div>
-                    `;
-                    lista.appendChild(li);
-                });
-                modal.style.display = 'flex';
-            } catch (error) {
-                console.error('Error al obtener historial:', error);
-            }
+            const conversaciones = JSON.parse(localStorage.getItem('deepseek_historial') || '[]');
+            conversaciones.reverse().forEach(c => {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <span onclick="cargarConversacion(${c.id})" style="flex:1; margin-right:8px;">${new Date(c.fecha).toLocaleString()} - ${c.mensajes[0]?.content?.substring(0, 30)}...</span>
+                    <button onclick="eliminarConversacion(${c.id})">🗑️</button>
+                `;
+                lista.appendChild(li);
+            });
+            modal.style.display = 'flex';
         }
 
         function cerrarModal() {
-            document.getElementById('modal-historial').style.display = 'none';
+            document.getElementById('modalHistorial').style.display = 'none';
         }
 
-        async function eliminarHistorial(id) {
-            await eliminarConversacion(id);
-            mostrarHistorial(); // Refrescar lista
-        }
-
-        async function cargarConversacionGuardada(id) {
-            const conversaciones = await obtenerTodasLasConversaciones();
-            const conv = conversaciones.find(c => c.id === id);
-            if (conv) {
-                historial = JSON.parse(JSON.stringify(conv.mensajes));
+        function cargarConversacion(id) {
+            const conversaciones = JSON.parse(localStorage.getItem('deepseek_historial') || '[]');
+            const c = conversaciones.find(x => x.id === id);
+            if (c) {
+                historial = c.mensajes;
                 chatDiv.innerHTML = '';
-                historial.forEach(msg => {
-                    agregarMensaje(msg.role, msg.content);
-                });
-                modeloSelect.value = conv.modelo;
+                historial.forEach(m => agregarMensaje(m.role, m.content));
                 cerrarModal();
             }
         }
 
-        // Exportar historial en formato JSON
-        async function exportarHistorial() {
-            const conversaciones = await obtenerTodasLasConversaciones();
-            const blob = new Blob([JSON.stringify(conversaciones, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'historial-deepseek.json';
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
+        function eliminarConversacion(id) {
+            let conversaciones = JSON.parse(localStorage.getItem('deepseek_historial') || '[]');
+            conversaciones = conversaciones.filter(c => c.id !== id);
+            localStorage.setItem('deepseek_historial', JSON.stringify(conversaciones));
+            mostrarHistorial();
         }
 
-        // Enviar con Enter (shift+Enter para salto de l铆nea)
+        document.getElementById('modelo').addEventListener('change', function() {
+            modoActual = this.value;
+        });
+
         textarea.addEventListener('keydown', function(e) {
             if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
@@ -513,10 +366,10 @@
             }
         });
 
-        // Auto-ajustar altura del textarea
+        // Ajustar altura del textarea automáticamente
         textarea.addEventListener('input', function() {
             this.style.height = 'auto';
-            this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+            this.style.height = Math.min(this.scrollHeight, 100) + 'px';
         });
     </script>
 </body>
